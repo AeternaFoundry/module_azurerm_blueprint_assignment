@@ -43,6 +43,14 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.blueprint_assignments : (
+        contains(["UserAssigned", "SystemAssigned"], v.identity.type)
+      )
+    ])
+    error_message = "must be one of: UserAssigned, SystemAssigned"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.blueprint_assignments : (
         v.parameter_values == null || (can(jsondecode(v.parameter_values)))
       )
     ])
@@ -59,11 +67,19 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.blueprint_assignments : (
+        v.lock_mode == null || (contains(["AllResourcesDoNotDelete", "AllResourcesReadOnly", "None"], v.lock_mode))
+      )
+    ])
+    error_message = "must be one of: AllResourcesDoNotDelete, AllResourcesReadOnly, None"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.blueprint_assignments : (
         v.lock_exclude_principals == null || (alltrue([for x in v.lock_exclude_principals : can(regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", x))]))
       )
     ])
     error_message = "must be a valid UUID"
   }
-  # Note: 9 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  # Note: 7 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
