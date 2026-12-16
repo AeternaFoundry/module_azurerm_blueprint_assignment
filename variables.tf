@@ -54,10 +54,34 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.blueprint_assignments : (
+        can(regex("^(/[^/]+/[^/]+)+$", v.target_subscription_id))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.blueprint_assignments : (
+        length(trimspace(v.location)) > 0
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.blueprint_assignments : (
         contains(["UserAssigned", "SystemAssigned"], v.identity.type)
       )
     ])
-    error_message = "must be one of: UserAssigned, SystemAssigned"
+    error_message = "must be one of: \"UserAssigned\", \"SystemAssigned\""
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.blueprint_assignments : (
+        v.identity.identity_ids == null || (alltrue([for x in v.identity.identity_ids : can(regex("^(/[^/]+/[^/]+)+$", x))]))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
   }
   validation {
     condition = alltrue([
@@ -81,7 +105,7 @@ EOT
         v.lock_mode == null || (contains(["AllResourcesDoNotDelete", "AllResourcesReadOnly", "None"], v.lock_mode))
       )
     ])
-    error_message = "must be one of: AllResourcesDoNotDelete, AllResourcesReadOnly, None"
+    error_message = "must be one of: \"AllResourcesDoNotDelete\", \"AllResourcesReadOnly\", \"None\""
   }
   validation {
     condition = alltrue([
@@ -91,6 +115,6 @@ EOT
     ])
     error_message = "must be a valid UUID"
   }
-  # Note: 7 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  # Note: 2 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
